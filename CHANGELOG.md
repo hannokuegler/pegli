@@ -2,8 +2,10 @@
 
 ## 1.4 — 2026-12-13
 
-- Schalter „Zugeklappt wach bleiben" ganz oben im Panel und im Rechtsklick-Menü: schaltet den System-Ruhezustand per Klick aus und ein (`pmset -a disablesleep 1/0`). Zustand live aus `pmset -g` (beim Start, beim Öffnen, nach dem Aufwachen, jede Minute); solange der Ruhezustand aus ist, steht eine Tasse vor dem Menüleisten-Icon, die Kopfzeile warnt und die Karte erinnert an die Hitze im Rucksack.
+- Schalter „Zugeklappt wach bleiben" ganz oben im Panel und im Rechtsklick-Menü: schaltet den System-Ruhezustand per Klick aus und ein (`pmset -a disablesleep 1/0`). Zustand live aus `pmset -g` (beim Start, beim Öffnen, nach dem Aufwachen, jede Minute); solange der Ruhezustand aus ist, zeigen Kopfzeile und Icon-Tooltip das an und die Karte erinnert an die Hitze im Rucksack. Das Panel bleibt während des Passwortdialogs offen.
+- Panel springt beim Öffnen nicht mehr: Fenster-Modus und Höhe stehen ab dem ersten Bild fest (vorher statisch → interaktiv → ScrollView), die Top-Apps vom letzten Öffnen bleiben stehen statt „Wird ermittelt …".
 - Umschalten über den Passwortdialog von macOS; optional ohne Passwort per `sudo scripts/sleep-sudoers.sh` (sudoers-Regel nur für genau diese zwei Befehle, mit `visudo` geprüft).
+- Neuer Messwert **Verbrauch Mac** in Watt (Akku-Details, `--dump`); bei Ruhezustand aus steht er direkt im Schalter („zieht 13 W“).
 - Test-Flag `--selftest` (Parser und Befehlsbau), läuft in der CI; `--dump` zeigt den Ruhezustand.
 
 ## 1.3 — 2026-10-23

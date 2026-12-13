@@ -32,7 +32,7 @@ enum BatteryReader {
         if isPluggedIn && !isCharging { minutes = nil }
 
         let details = smartBatteryDetails()
-        return BatteryInfo(
+        var battery = BatteryInfo(
             level: level,
             isCharging: isCharging,
             isPluggedIn: isPluggedIn,
@@ -43,13 +43,15 @@ enum BatteryReader {
             temperatureC: details.temperature,
             adapterWatts: isPluggedIn ? adapterWatts() : nil
         )
+        battery.systemWatts = details.systemWatts
+        return battery
     }
 
     // MARK: - AppleSmartBattery
 
-    private static func smartBatteryDetails() -> (cycles: Int?, health: Double?, temperature: Double?) {
+    private static func smartBatteryDetails() -> (cycles: Int?, health: Double?, temperature: Double?, systemWatts: Double?) {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
-        guard service != 0 else { return (nil, nil, nil) }
+        guard service != 0 else { return (nil, nil, nil, nil) }
         defer { IOObjectRelease(service) }
 
         func property(_ key: String) -> Any? {
@@ -80,7 +82,22 @@ enum BatteryReader {
                 temperature = fromDeciKelvin
             }
         }
-        return (cycles, health, temperature)
+        return (cycles, health, temperature, systemWatts(telemetry: property("PowerTelemetryData") as? [String: Any] ?? [:],
+                                                          amperage: (property("Amperage") as? NSNumber)?.int64Value,
+                                                          voltage: value("Voltage")))
+    }
+
+    /// Verbrauch des ganzen Macs: `PowerTelemetryData.SystemLoad` (mW, Apple Silicon), sonst im
+    /// Akkubetrieb Entladestrom × Spannung. Unplausible Werte → nil.
+    private static func systemWatts(telemetry: [String: Any], amperage: Int64?, voltage: Int?) -> Double? {
+        var watts: Double?
+        if let load = (telemetry["SystemLoad"] as? NSNumber)?.doubleValue, load > 0 {
+            watts = load / 1000
+        } else if let mA = amperage, mA < 0, let mV = voltage, mV > 0 {
+            watts = Double(-mA) * Double(mV) / 1_000_000
+        }
+        guard let w = watts, (0.1...400).contains(w) else { return nil }
+        return w
     }
 
     private static func adapterWatts() -> Int? {

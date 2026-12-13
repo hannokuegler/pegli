@@ -15,5 +15,5 @@ rm -rf "$DEST"
 echo "Pegli entfernt."
 echo "Übrig (bei Bedarf selbst löschen): ~/Library/Logs/Pegli.log, Einstellungen (defaults delete $LABEL)"
 if [ -e /etc/sudoers.d/pegli-pmset ]; then
-  echo "Ruhezustand-Regel ohne Passwort entfernen: sudo scripts/sleep-sudoers.sh remove (Ruhezustand prüfen: pmset -g | grep SleepDisabled)"
+  echo "Ruhezustand-Regel ohne Passwort entfernen: sudo rm /etc/sudoers.d/pegli-pmset (Ruhezustand prüfen: pmset -g | grep SleepDisabled)"
 fi

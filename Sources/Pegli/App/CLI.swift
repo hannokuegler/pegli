@@ -58,6 +58,7 @@ enum CLI {
             line("  Stand      \(pct(b.level))  laden=\(b.isCharging) angesteckt=\(b.isPluggedIn) voll=\(b.isCharged)")
             line("  Restzeit   \(b.minutesRemaining.map { "\($0 / 60) h \($0 % 60) min" } ?? "–")")
             line("  Zyklen     \(b.cycleCount.map(String.init) ?? "–"), Zustand \(b.health.map { pct($0) } ?? "–")")
+            line("  Verbrauch  \(b.systemWatts.map { String(format: "%.1f W", $0) } ?? "–")")
             line("  Temperatur \(b.temperatureC.map { String(format: "%.1f °C", $0) } ?? "–"), Netzteil \(b.adapterWatts.map { "\($0) W" } ?? "–")")
         } else {
             line("  (kein Akku)")
@@ -127,7 +128,7 @@ enum CLI {
         let updates = monitor.cpuHistory.count + 1
 
         let background = dark ? Color(red: 0.16, green: 0.16, blue: 0.17) : Color(red: 0.93, green: 0.93, blue: 0.94)
-        let content = PopoverView(monitor: monitor, state: state)
+        let content = PopoverView(monitor: monitor, state: state, layout: LayoutBox(inWindow: false))
             .background(background)
             .environment(\.colorScheme, dark ? .dark : .light)
         let renderer = ImageRenderer(content: content)

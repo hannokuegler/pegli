@@ -43,7 +43,7 @@ EOF
     visudo -cf "$TMP" >/dev/null || { echo "visudo lehnt die Regel ab – nichts geändert." >&2; exit 1; }
     install -m 0440 -o root -g wheel "$TMP" "$FILE"
     echo "Eingerichtet: $FILE (für $TARGET_USER)."
-    echo "Test ohne Passwort: sudo -n /usr/bin/pmset -a disablesleep 0"
+    echo "Test: in Pegli umschalten – es darf kein Passwortdialog mehr kommen."
     ;;
   *)
     echo "Aufruf: sudo $0 [install|remove]" >&2

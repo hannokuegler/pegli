@@ -18,6 +18,8 @@ Alle Sensoren laufen auf einer seriellen Hintergrund-Queue (`pegli.sampler`), St
 | Akku | Stand, Laden, Restzeit | `IOPSCopyPowerSourcesInfo` | `Sensors/BatteryReader.swift` |
 | Akku | Zyklen, Zustand, Temperatur | IORegistry `AppleSmartBattery` (inkl. Unter-Dictionary `BatteryData`) | `Sensors/BatteryReader.swift` |
 | Akku | Netzteil-Watt | `IOPSCopyExternalPowerAdapterDetails` | `Sensors/BatteryReader.swift` |
+| Akku | Verbrauch Mac (W) | `AppleSmartBattery` › `PowerTelemetryData.SystemLoad` (mW), sonst Entladestrom × Spannung | `Sensors/BatteryReader.swift` |
+| Ruhezustand | `SleepDisabled` 0/1 | `pmset -g` (einziger Hilfsprozess, ≤ 1× pro Minute) | `Sensors/SleepSetting.swift` |
 | Temperatur | Thermischer Zustand | `ProcessInfo.thermalState` (4 Stufen) | `Sensors/SystemReader.swift` |
 | System | Uptime | `sysctl kern.boottime` (Wanduhr, inkl. Ruhezustand) | `Sensors/SystemReader.swift` |
 | Pegli | Eigenlast | `proc_pid_rusage(getpid())`: CPU-Delta, `ri_phys_footprint` | `Sensors/SelfUsageSampler.swift` |

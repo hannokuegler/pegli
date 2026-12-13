@@ -32,7 +32,7 @@ The menu bar icon shows **CPU, memory and boot volume** as three tiny bars. A cl
 
 | Section | Overview | Expanded |
 |---|---|---|
-| 🔋 **Battery** | Level, charging / on battery, time remaining | Cycle count, health, temperature, adapter wattage |
+| 🔋 **Battery** | Level, charging / on battery, time remaining | Mac power draw (W), cycle count, health, temperature, adapter wattage |
 | 🧠 **CPU** | Total load, history | User/system/idle, load average, per-core load, top 5 apps |
 | 🧩 **Memory** | Used, split into apps / wired / compressed | Memory pressure with history, active, swap, top 5 apps |
 | 💾 **Disk** | Boot volume, other volumes (collapsible) | Read / write rate |
@@ -51,9 +51,9 @@ Pegli speaks **English and German** and follows your system language (or the per
 
 **Controls:** pin keeps the panel open · gear for interval (1 / 2 / 5 s), launch at login and quit · X or Esc closes · right-click the icon for a quick menu. Expanded sections and the interval are remembered.
 
-## ☕ Stay awake when closed
+## 🌙 Stay awake when closed
 
-The switch at the top of the panel (also in the right-click menu) turns **system sleep** off and on — one click instead of `sudo pmset -a disablesleep 1` / `0`. With sleep off, the Mac keeps running with the lid closed (recordings, downloads, a server job). A cup ☕ in front of the menu bar icon shows this state; Pegli reads it live from `pmset -g`, so changes made in Terminal show up too (within a minute or when you open the panel).
+The switch at the top of the panel (also in the right-click menu) turns **system sleep** off and on — one click instead of `sudo pmset -a disablesleep 1` / `0`. With sleep off, the Mac keeps running with the lid closed (recordings, downloads, a server job), and the card shows what it is drawing right now (e.g. 13 W). The panel header and the icon's tooltip show the state. Pegli reads it live from `pmset -g`, so changes made in Terminal show up too (within a minute or when you open the panel). The menu bar icon keeps its width, so nothing next to it shifts.
 
 > ⚠️ **With sleep off, the Mac also keeps running in your bag and can get hot.** Turn the switch off before packing up.
 

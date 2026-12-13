@@ -105,6 +105,8 @@ struct BatteryInfo: Sendable {
     var temperatureC: Double?
     /// Leistung des Netzteils in Watt, falls angeschlossen.
     var adapterWatts: Int?
+    /// Was der ganze Mac gerade verbraucht, in Watt (am Netzteil wie im Akkubetrieb).
+    var systemWatts: Double? = nil
 }
 
 enum ThermalLevel: Int, Sendable, CaseIterable {

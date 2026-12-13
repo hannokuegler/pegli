@@ -108,8 +108,9 @@ final class Monitor: ObservableObject {
 
     private func apply(_ s: Snapshot) {
         var s = s
-        // Prozessliste behalten, wenn dieser Tick ohne Details lief, das Panel aber offen ist.
-        if detailed && s.topCPUApps.isEmpty && s.topMemoryApps.isEmpty {
+        // Prozessliste behalten, wenn dieser Tick ohne Details lief – auch bei geschlossenem Panel:
+        // beim nächsten Öffnen steht die alte Liste da, statt „Wird ermittelt …" (sonst springt die Höhe).
+        if s.topCPUApps.isEmpty && s.topMemoryApps.isEmpty {
             s.topCPUApps = snapshot.topCPUApps
             s.topMemoryApps = snapshot.topMemoryApps
         }

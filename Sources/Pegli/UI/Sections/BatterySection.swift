@@ -13,6 +13,7 @@ struct BatterySection: View {
         } content: {
             EmptyView()
         } details: {
+            DetailRow(label: tr("Verbrauch Mac", "Mac power draw"), value: battery.systemWatts.map { Format.watts($0) } ?? "–")
             DetailRow(label: tr("Ladezyklen", "Cycle count"), value: battery.cycleCount.map { "\($0)" } ?? "–")
             DetailRow(label: tr("Zustand", "Health"), value: battery.health.map { Format.percent($0) } ?? "–")
             DetailRow(label: tr("Temperatur", "Temperature"), value: battery.temperatureC.map { Format.temperature($0) } ?? "–")

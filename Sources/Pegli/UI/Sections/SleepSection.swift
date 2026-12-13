@@ -6,6 +6,8 @@ struct SleepSection: View {
     @ObservedObject var state: PanelState
     /// false beim Rendern (ImageRenderer zeichnet keinen nativen Schalter) → statisches Abbild.
     var interactive = true
+    /// Aktueller Verbrauch des Macs (aus dem Akku-Sensor) – zeigt, was „wach bleiben" gerade kostet.
+    var watts: Double? = nil
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -13,7 +15,7 @@ struct SleepSection: View {
         Card {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
-                    RingBadge(icon: off ? "cup.and.heat.waves.fill" : "moon.zzz.fill",
+                    RingBadge(icon: off ? "sun.max.fill" : "moon.zzz.fill",
                               tint: off ? palette.orange : palette.indigo, value: nil)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(verbatim: tr("Zugeklappt wach bleiben", "Stay awake when closed")).font(Fonts.title)
@@ -76,7 +78,10 @@ struct SleepSection: View {
 
     private var subtitle: String {
         switch state.sleepDisabled {
-        case true?: return tr("Ruhezustand aus", "System sleep off")
+        case true?:
+            let off = tr("Ruhezustand aus", "System sleep off")
+            guard let watts else { return off }
+            return off + " · " + tr("zieht \(Format.watts(watts))", "drawing \(Format.watts(watts))")
         case false?: return tr("Ruhezustand normal", "System sleep normal")
         case nil: return tr("Zustand unbekannt", "State unknown")
         }

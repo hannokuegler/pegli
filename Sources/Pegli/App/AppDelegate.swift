@@ -7,6 +7,8 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let monitor = Monitor()
     private let state = PanelState()
+    /// Überlebt das Schließen: Panel-Höhe vom letzten Öffnen → richtige ScrollView-Entscheidung ab dem ersten Bild.
+    private let layout = LayoutBox(inWindow: true)
     private let popover = NSPopover()
     private var statusItem: NSStatusItem!
     private var cancellables = Set<AnyCancellable>()
@@ -63,14 +65,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         drawIconIfNeeded()
     }
 
-    /// Zeichnet nur, wenn sich ein Balken sichtbar oder der Ruhezustand geändert hat.
+    /// Zeichnet nur, wenn sich ein Balken sichtbar oder der Ruhezustand (Tooltip) geändert hat.
+    /// Das Icon selbst bleibt immer gleich breit – sonst rutschen alle anderen Menüleisten-Icons.
     private func drawIconIfNeeded() {
         let values = iconValues
         let sleepOff = state.sleepDisabled == true
         let key = values.map { Int(($0 * 20).rounded()) } + [sleepOff ? 1 : 0]
         guard key != lastIconKey, let button = statusItem.button else { return }
         lastIconKey = key
-        button.image = StatusIconRenderer.image(cpu: values[0], memory: values[1], disk: values[2], sleepDisabled: sleepOff)
+        button.image = StatusIconRenderer.image(cpu: values[0], memory: values[1], disk: values[2])
         let percents = values.map { Int(($0 * 100).rounded()) }
         var text = tr("CPU \(percents[0]) %, Speicher \(percents[1]) %, Festplatte \(percents[2]) %",
                       "CPU \(percents[0]) %, memory \(percents[1]) %, disk \(percents[2]) %")
@@ -145,7 +148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private func showPopover() {
         guard let button = statusItem.button else { return }
         // Hosting-Controller nur solange offen → geschlossen kein SwiftUI-Update je Tick.
-        let hosting = NSHostingController(rootView: PopoverView(monitor: monitor, state: state))
+        let hosting = NSHostingController(rootView: PopoverView(monitor: monitor, state: state, layout: layout))
         hosting.sizingOptions = .preferredContentSize
         popover.contentViewController = hosting
         popover.contentSize = hosting.view.fittingSize
@@ -233,6 +236,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         guard !state.sleepBusy else { return }
         state.sleepBusy = true
         state.sleepError = nil
+        // Panel offen halten, während der Passwortdialog den Fokus hat – so sieht man den Schalter umspringen.
+        popover.behavior = .applicationDefined
         let prompt = disabled
             ? tr("Pegli möchte den Ruhezustand ausschalten (Mac läuft zugeklappt weiter).",
                  "Pegli wants to turn off system sleep (Mac keeps running when closed).")
@@ -243,6 +248,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 state.sleepBusy = false
+                popover.behavior = state.isPinned ? .applicationDefined : .transient
                 if case .failed(let message) = outcome {
                     NSLog("Pegli: Ruhezustand ließ sich nicht umschalten: \(message)")
                     state.sleepError = tr("Umschalten fehlgeschlagen.", "Couldn’t change the setting.")

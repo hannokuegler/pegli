@@ -49,7 +49,7 @@ Timer ──▶ Sampler ──▶ CPUSampler, MemoryReader, DiskReader, DiskIOSa
 - **Kein `swift test`.** XCTest und Swift Testing fehlen ohne Xcode („no such module 'Testing'"). Reine Logik prüft stattdessen `--selftest` (`App/SelfTest.swift`), auch in der CI.
 
 - **`@State` geht nicht.** Es ist im aktuellen SDK ein Makro, das Plugin fehlt ohne Xcode („SwiftUIMacros not found"). Stattdessen `@StateObject` mit kleinem `ObservableObject`, `@AppStorage` oder `PanelState`.
-- **`ImageRenderer` zeichnet kein `Menu`, keine `ScrollView`, keine Materials.** Eine unsichtbare `WindowProbe` schaltet im echten Fenster auf `Menu`/`ScrollView` um, im Render bleibt alles statisch.
+- **`ImageRenderer` zeichnet kein `Menu`, keine `ScrollView`, keine Materials.** `LayoutBox(inWindow:)` entscheidet das vorab: der AppDelegate übergibt `true` (Menu, ScrollView, Schalter), `--render` übergibt `false` (statische Abbilder). Nicht wieder asynchron erkennen — das Panel sprang sonst bei jedem Öffnen.
 - **System-App-Icons** ließen `ImageRenderer` in 16-Bit-HDR rendern (blasse PNGs) → der Icon-Cache rastert Icons in 8-Bit-sRGB.
 - Sprachmodus Swift 5 (`swift-tools-version:5.10`), damit die strikte Concurrency-Prüfung von Swift 6 nicht jede C-API blockiert.
 

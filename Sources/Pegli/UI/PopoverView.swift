@@ -5,23 +5,28 @@ import AppKit
 struct PopoverView: View {
     @ObservedObject var monitor: Monitor
     @ObservedObject var state: PanelState
-    // @StateObject statt @State: @State ist im aktuellen SDK ein Makro, das mit den Command Line Tools fehlt.
-    @StateObject private var layout = LayoutBox()
+    /// Kommt von außen und lebt über das Schließen hinaus: Fenster-Modus und Höhe stehen schon beim
+    /// ersten Zeichnen fest, sonst springt das Panel beim Öffnen (statisch → interaktiv → ScrollView).
+    @ObservedObject var layout: LayoutBox
 
     static let width: CGFloat = 306
 
     var body: some View {
         Group {
-            // ScrollView nur bei Überlänge – sonst passt sich die Höhe dem Inhalt an.
-            if layout.inWindow && layout.contentHeight > maxHeight {
-                ScrollView(.vertical, showsIndicators: true) { content }
-                    .frame(height: maxHeight)
+            // Im Fenster immer dieselbe ScrollView (sobald die Höhe einmal gemessen ist), nur ihre Höhe folgt
+            // dem Inhalt bis zur Bildschirmgrenze. Kein Umbau beim Aufklappen → das Panel wächst nur unten,
+            // statt beim Überschreiten der Grenze umzuspringen. Inhalt oben verankert.
+            if layout.inWindow && layout.contentHeight > 0 {
+                ScrollView(.vertical) { content }
+                    .scrollBounceBehavior(.basedOnSize)
+                    // Passt alles, keine Rollleiste (auch bei „Rollbalken immer einblenden").
+                    .scrollIndicators(layout.contentHeight > maxHeight ? .automatic : .never)
+                    .frame(height: min(layout.contentHeight, maxHeight), alignment: .top)
             } else {
                 content
             }
         }
         .frame(width: Self.width)
-        .background(WindowProbe { layout.inWindow = $0 }.frame(width: 0, height: 0))
         .modifier(PaletteProvider())
     }
 
@@ -34,7 +39,7 @@ struct PopoverView: View {
         return VStack(spacing: 6) {
             PanelHeader(monitor: monitor, state: state, interactive: layout.inWindow)
             // Ganz oben: wird oft umgeschaltet und soll ohne Scrollen erreichbar sein.
-            SleepSection(state: state, interactive: layout.inWindow)
+            SleepSection(state: state, interactive: layout.inWindow, watts: s.battery?.systemWatts)
             if let battery = s.battery {
                 BatterySection(battery: battery, state: state)
             }
@@ -56,33 +61,13 @@ struct PopoverView: View {
     }
 }
 
-/// Gemessene Inhaltshöhe (entscheidet über ScrollView) und ob ein Fenster existiert.
+/// Gemessene Inhaltshöhe (entscheidet über ScrollView) und ob ein echtes Fenster zeichnet.
 final class LayoutBox: ObservableObject {
     @Published var contentHeight: CGFloat = 0
-    /// false beim Rendern per ImageRenderer → keine AppKit-Controls (ScrollView, Menu), die dort leer/als Platzhalter erscheinen.
-    @Published var inWindow = false
-}
+    /// false beim Rendern per ImageRenderer → keine AppKit-Controls (ScrollView, Menu, Schalter), die dort leer erscheinen.
+    @Published var inWindow: Bool
 
-/// Meldet, ob die View in einem Fenster hängt. Wird von ImageRenderer nie instanziiert.
-private struct WindowProbe: NSViewRepresentable {
-    let onChange: (Bool) -> Void
-
-    func makeNSView(context: Context) -> ProbeView {
-        let view = ProbeView()
-        view.onChange = onChange
-        return view
-    }
-
-    func updateNSView(_ view: ProbeView, context: Context) { view.onChange = onChange }
-
-    final class ProbeView: NSView {
-        var onChange: ((Bool) -> Void)?
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            let hasWindow = window != nil
-            DispatchQueue.main.async { [weak self] in self?.onChange?(hasWindow) }
-        }
-    }
+    init(inWindow: Bool) { self.inWindow = inWindow }
 }
 
 /// Kopfzeile: Mini-Icon mit Live-Balken, „Pegli" + Kurzstatus, rechts Pin/Zahnrad/X.
@@ -118,10 +103,11 @@ struct PanelHeader: View {
         if s.thermal.rawValue >= ThermalLevel.serious.rawValue { return (tr("Temperatur hoch – System drosselt", "Running hot – system is throttling"), palette.red) }
         if s.memory.pressure == .critical { return (tr("Speicherdruck kritisch", "Memory pressure critical"), palette.red) }
         if let b = s.battery, !b.isPluggedIn, b.level < 0.1 { return (tr("Akku fast leer", "Battery almost empty"), palette.red) }
-        if state.sleepDisabled == true { return (tr("Ruhezustand aus", "System sleep off"), palette.orange) }
         if s.memory.pressure == .warning { return (tr("Speicherdruck erhöht", "Memory pressure elevated"), palette.yellow) }
         if s.cpu.usage > 0.85 { return (tr("Hohe CPU-Last", "High CPU load"), palette.orange) }
         if s.thermal == .fair { return (tr("Temperatur leicht erhöht", "Slightly warm"), palette.yellow) }
+        // Erst nach allen Warnungen: Ruhezustand aus ist oft gewollt, die Karte zeigt ihn ohnehin.
+        if state.sleepDisabled == true { return (tr("Ruhezustand aus", "System sleep off"), palette.orange) }
         return (tr("Alles im grünen Bereich", "All good"), palette.green)
     }
 }

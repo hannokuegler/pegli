@@ -108,6 +108,11 @@ enum Format {
     }
 
     /// „31,2 °C"
+    /// „12,4 W" (unter 10 W eine Nachkommastelle, darüber ganze Watt).
+    static func watts(_ value: Double) -> String {
+        number(value, digits: value < 10 ? 1 : 0) + nbsp + "W"
+    }
+
     static func temperature(_ celsius: Double) -> String {
         number(celsius, digits: 1) + nbsp + "°C"
     }

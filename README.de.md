@@ -32,7 +32,7 @@ Das Icon in der Menüleiste zeigt **CPU, Speicher und Startvolume** als drei Min
 
 | Bereich | Übersicht | Aufgeklappt |
 |---|---|---|
-| 🔋 **Akku** | Stand, Laden/Akkubetrieb, Restzeit | Ladezyklen, Zustand, Temperatur, Netzteil-Watt |
+| 🔋 **Akku** | Stand, Laden/Akkubetrieb, Restzeit | Verbrauch des Macs (W), Ladezyklen, Zustand, Temperatur, Netzteil-Watt |
 | 🧠 **Prozessor** | Gesamtlast, Verlauf | Benutzer/System/Leerlauf, Load Average, Last je Kern, Top-5-Apps |
 | 🧩 **Speicher** | Belegt, Aufteilung Apps/Fixiert/Komprimiert | Speicherdruck mit Verlauf, Aktiv, Swap, Top-5-Apps |
 | 💾 **Laufwerk** | Startvolume, weitere Volumes (einklappbar) | Lese-/Schreibrate |
@@ -56,9 +56,9 @@ Pegli spricht **Deutsch und Englisch** und folgt der Systemsprache (oder der App
 - **X** oder **Esc** — schließen. **Rechtsklick** aufs Icon — Kurzmenü.
 - Aufgeklappte Bereiche und Intervall werden gespeichert.
 
-## ☕ Zugeklappt wach bleiben
+## 🌙 Zugeklappt wach bleiben
 
-Der Schalter ganz oben im Panel (auch im Rechtsklick-Menü) schaltet den **System-Ruhezustand** aus und wieder ein — ein Klick statt `sudo pmset -a disablesleep 1` / `0`. Mit Ruhezustand aus läuft der Mac auch zugeklappt weiter (Aufnahmen, Downloads, Server-Jobs). Eine Tasse ☕ vor dem Menüleisten-Icon zeigt den Zustand; Pegli liest ihn live aus `pmset -g`, Änderungen im Terminal erscheinen also auch (spätestens nach einer Minute oder beim Öffnen des Panels).
+Der Schalter ganz oben im Panel (auch im Rechtsklick-Menü) schaltet den **System-Ruhezustand** aus und wieder ein — ein Klick statt `sudo pmset -a disablesleep 1` / `0`. Mit Ruhezustand aus läuft der Mac auch zugeklappt weiter (Aufnahmen, Downloads, Server-Jobs), und die Karte zeigt, was er gerade zieht (z. B. 13 W). Kopfzeile im Panel und Tooltip am Icon zeigen den Zustand. Pegli liest ihn live aus `pmset -g`, Änderungen im Terminal erscheinen also auch (spätestens nach einer Minute oder beim Öffnen des Panels). Das Menüleisten-Icon bleibt gleich breit, daneben verrutscht nichts.
 
 > ⚠️ **Mit Ruhezustand aus läuft der Mac auch im Rucksack weiter und kann heiß werden.** Vor dem Einpacken den Schalter ausschalten.
 
