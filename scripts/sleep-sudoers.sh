@@ -6,6 +6,8 @@
 #
 #   sudo scripts/sleep-sudoers.sh            # einrichten
 #   sudo scripts/sleep-sudoers.sh remove     # wieder entfernen
+# Ohne Klon: curl -fsSL https://raw.githubusercontent.com/hannokuegler/pegli/main/scripts/sleep-sudoers.sh | sudo bash
+#            (… | sudo bash -s -- remove)
 set -euo pipefail
 
 # Dateiname ohne Punkt: sudo ignoriert Dateien in sudoers.d, deren Name einen Punkt enthält.

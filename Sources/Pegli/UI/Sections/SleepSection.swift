@@ -31,17 +31,6 @@ struct SleepSection: View {
                     }
                     toggle(isOn: off)
                 }
-                if off {
-                    Label {
-                        Text(verbatim: tr("Läuft auch im Rucksack weiter – Hitze! Vor dem Einpacken ausschalten.",
-                                          "Keeps running in your bag too – it gets hot! Turn off before packing."))
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(palette.orange)
-                    }
-                    .font(Fonts.small)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
                 if let error = state.sleepError {
                     Text(verbatim: error)
                         .font(Fonts.small)

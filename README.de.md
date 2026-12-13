@@ -60,14 +60,21 @@ Pegli spricht **Deutsch und Englisch** und folgt der Systemsprache (oder der App
 
 Der Schalter ganz oben im Panel (auch im Rechtsklick-Menü) schaltet den **System-Ruhezustand** aus und wieder ein — ein Klick statt `sudo pmset -a disablesleep 1` / `0`. Mit Ruhezustand aus läuft der Mac auch zugeklappt weiter (Aufnahmen, Downloads, Server-Jobs), und die Karte zeigt, was er gerade zieht (z. B. 13 W). Kopfzeile im Panel und Tooltip am Icon zeigen den Zustand. Pegli liest ihn live aus `pmset -g`, Änderungen im Terminal erscheinen also auch (spätestens nach einer Minute oder beim Öffnen des Panels). Das Menüleisten-Icon bleibt gleich breit, daneben verrutscht nichts.
 
-> ⚠️ **Mit Ruhezustand aus läuft der Mac auch im Rucksack weiter und kann heiß werden.** Vor dem Einpacken den Schalter ausschalten.
+> ⚠️ **Mit Ruhezustand aus läuft der Mac auch im Rucksack weiter und kann heiß werden.** Vor dem Einpacken den Schalter ausschalten. Pegli warnt im Panel bewusst nicht ständig davor, also selbst dran denken.
 
-Umschalten braucht Admin-Rechte, darum fragt macOS bei jedem Klick nach dem Passwort. Ohne Passwort geht es, wenn du genau diese zwei Befehle einmalig freigibst (im geklonten Repo):
+Umschalten braucht Admin-Rechte, darum fragt macOS bei jedem Klick nach dem Passwort. Ohne Passwort geht es, wenn du genau diese zwei Befehle einmalig freigibst:
 
 ```bash
-sudo scripts/sleep-sudoers.sh          # legt /etc/sudoers.d/pegli-pmset an
-sudo scripts/sleep-sudoers.sh remove   # rückgängig
+curl -fsSL https://raw.githubusercontent.com/hannokuegler/pegli/main/scripts/sleep-sudoers.sh | sudo bash
 ```
+
+Rückgängig:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/hannokuegler/pegli/main/scripts/sleep-sudoers.sh | sudo bash -s -- remove
+```
+
+Im geklonten Repo einfach `sudo scripts/sleep-sudoers.sh` (bzw. `… remove`). Wer mag, liest das [Skript](scripts/sleep-sudoers.sh) vorher, es sind 50 Zeilen.
 
 Die Regel erlaubt ohne Passwort nur `/usr/bin/pmset -a disablesleep 0` und `… 1`, sonst nichts, und wird vor dem Einrichten mit `visudo` geprüft.
 
@@ -123,7 +130,7 @@ Baut im Release-Modus, legt `~/Applications/Pegli.app` an, richtet den Autostart
 curl -fsSL https://raw.githubusercontent.com/hannokuegler/pegli/main/scripts/uninstall.sh | bash
 ```
 
-Oder im geklonten Ordner `./scripts/uninstall.sh`. Stoppt den Autostart und löscht `~/Applications/Pegli.app` sowie den LaunchAgent. Einstellungen bleiben, entfernen mit `defaults delete local.hanno.pegli`. Wer den Ruhezustand-Schalter ohne Passwort eingerichtet hat: `sudo scripts/sleep-sudoers.sh remove`.
+Oder im geklonten Ordner `./scripts/uninstall.sh`. Stoppt den Autostart und löscht `~/Applications/Pegli.app` sowie den LaunchAgent. Einstellungen bleiben, entfernen mit `defaults delete local.hanno.pegli`. Wer den Ruhezustand-Schalter ohne Passwort eingerichtet hat: `sudo rm /etc/sudoers.d/pegli-pmset`.
 
 ## Autostart
 

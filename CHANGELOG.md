@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5 — 2026-12-13
+
+- Schalter-Karte ohne Hitze-Warnung: das Panel bleibt ruhig, der Hinweis steht im README.
+- Ruhezustand ohne Passwort jetzt auch ohne Klon per Einzeiler: `curl -fsSL …/scripts/sleep-sudoers.sh | sudo bash` (Entfernen mit `… | sudo bash -s -- remove`).
+
 ## 1.4 — 2026-12-13
 
 - Schalter „Zugeklappt wach bleiben" ganz oben im Panel und im Rechtsklick-Menü: schaltet den System-Ruhezustand per Klick aus und ein (`pmset -a disablesleep 1/0`). Zustand live aus `pmset -g` (beim Start, beim Öffnen, nach dem Aufwachen, jede Minute); solange der Ruhezustand aus ist, zeigen Kopfzeile und Icon-Tooltip das an und die Karte erinnert an die Hitze im Rucksack. Das Panel bleibt während des Passwortdialogs offen.

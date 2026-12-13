@@ -55,14 +55,21 @@ Pegli speaks **English and German** and follows your system language (or the per
 
 The switch at the top of the panel (also in the right-click menu) turns **system sleep** off and on — one click instead of `sudo pmset -a disablesleep 1` / `0`. With sleep off, the Mac keeps running with the lid closed (recordings, downloads, a server job), and the card shows what it is drawing right now (e.g. 13 W). The panel header and the icon's tooltip show the state. Pegli reads it live from `pmset -g`, so changes made in Terminal show up too (within a minute or when you open the panel). The menu bar icon keeps its width, so nothing next to it shifts.
 
-> ⚠️ **With sleep off, the Mac also keeps running in your bag and can get hot.** Turn the switch off before packing up.
+> ⚠️ **With sleep off, the Mac also keeps running in your bag and can get hot.** Turn the switch off before packing up. Pegli deliberately doesn't nag about this in the panel, so keep it in mind.
 
-Changing the setting needs admin rights, so macOS asks for your password on every click. Want it without the password? Allow exactly these two commands once (in a clone of this repo):
+Changing the setting needs admin rights, so macOS asks for your password on every click. Want it without the password? Allow exactly these two commands once:
 
 ```bash
-sudo scripts/sleep-sudoers.sh          # creates /etc/sudoers.d/pegli-pmset
-sudo scripts/sleep-sudoers.sh remove   # undo
+curl -fsSL https://raw.githubusercontent.com/hannokuegler/pegli/main/scripts/sleep-sudoers.sh | sudo bash
 ```
+
+Undo:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/hannokuegler/pegli/main/scripts/sleep-sudoers.sh | sudo bash -s -- remove
+```
+
+In a clone it is just `sudo scripts/sleep-sudoers.sh` (or `… remove`). Read the [script](scripts/sleep-sudoers.sh) first if you like; it's 50 lines.
 
 The rule allows only `/usr/bin/pmset -a disablesleep 0` and `… 1` without a password, nothing else, and is checked with `visudo` before it is installed.
 
@@ -114,7 +121,7 @@ cd pegli
 curl -fsSL https://raw.githubusercontent.com/hannokuegler/pegli/main/scripts/uninstall.sh | bash
 ```
 
-Stops the autostart and removes `~/Applications/Pegli.app` and the LaunchAgent. If you set up the password-free sleep switch, remove it with `sudo scripts/sleep-sudoers.sh remove`. Settings stay; remove them with `defaults delete local.hanno.pegli`.
+Stops the autostart and removes `~/Applications/Pegli.app` and the LaunchAgent. If you set up the password-free sleep switch, remove it with `sudo rm /etc/sudoers.d/pegli-pmset`. Settings stay; remove them with `defaults delete local.hanno.pegli`.
 
 ## Under the hood
 
