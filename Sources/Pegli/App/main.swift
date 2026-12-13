@@ -4,6 +4,9 @@ import AppKit
 MainActor.assumeIsolated {
     let args = CommandLine.arguments
 
+    if args.contains("--selftest") {
+        SelfTest.run()
+    }
     if args.contains("--dump") {
         CLI.dump()
     }

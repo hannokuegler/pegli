@@ -2,7 +2,7 @@ import AppKit
 import Combine
 import SwiftUI
 
-/// Testmodi ohne Menüleiste: `--dump` und `--render`. Beide beenden den Prozess.
+/// Testmodi ohne Menüleiste: `--dump` und `--render` (dazu `--selftest` in SelfTest.swift). Beide beenden den Prozess.
 enum CLI {
     static func fail(_ message: String) -> Never {
         FileHandle.standardError.write(Data((message + "\n").utf8))
@@ -17,6 +17,10 @@ enum CLI {
         _ = sampler.sample(detailed: true)
         Thread.sleep(forTimeInterval: 1)
         print(describe(sampler.sample(detailed: true)))
+        // Live aus `pmset -g`, wie die App es liest.
+        let sleep = SleepSetting.read()
+        print("Ruhezustand")
+        print("  Zustand    \(sleep.map { $0 ? "aus (SleepDisabled 1, läuft zugeklappt weiter)" : "normal (SleepDisabled 0)" } ?? "unbekannt")")
         exit(0)
     }
 
@@ -107,6 +111,7 @@ enum CLI {
 
         let monitor = Monitor()
         let state = PanelState()
+        state.sleepDisabled = SleepSetting.read()
         let previousExpanded = state.expanded
         if expanded { state.expanded = Set(PanelSection.allCases) }
 

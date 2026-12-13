@@ -56,6 +56,21 @@ Pegli spricht **Deutsch und Englisch** und folgt der Systemsprache (oder der App
 - **X** oder **Esc** — schließen. **Rechtsklick** aufs Icon — Kurzmenü.
 - Aufgeklappte Bereiche und Intervall werden gespeichert.
 
+## ☕ Zugeklappt wach bleiben
+
+Der Schalter ganz oben im Panel (auch im Rechtsklick-Menü) schaltet den **System-Ruhezustand** aus und wieder ein — ein Klick statt `sudo pmset -a disablesleep 1` / `0`. Mit Ruhezustand aus läuft der Mac auch zugeklappt weiter (Aufnahmen, Downloads, Server-Jobs). Eine Tasse ☕ vor dem Menüleisten-Icon zeigt den Zustand; Pegli liest ihn live aus `pmset -g`, Änderungen im Terminal erscheinen also auch (spätestens nach einer Minute oder beim Öffnen des Panels).
+
+> ⚠️ **Mit Ruhezustand aus läuft der Mac auch im Rucksack weiter und kann heiß werden.** Vor dem Einpacken den Schalter ausschalten.
+
+Umschalten braucht Admin-Rechte, darum fragt macOS bei jedem Klick nach dem Passwort. Ohne Passwort geht es, wenn du genau diese zwei Befehle einmalig freigibst (im geklonten Repo):
+
+```bash
+sudo scripts/sleep-sudoers.sh          # legt /etc/sudoers.d/pegli-pmset an
+sudo scripts/sleep-sudoers.sh remove   # rückgängig
+```
+
+Die Regel erlaubt ohne Passwort nur `/usr/bin/pmset -a disablesleep 0` und `… 1`, sonst nichts, und wird vor dem Einrichten mit `visudo` geprüft.
+
 Was genau gemessen wird, woher die Werte kommen und wo die Grenzen liegen: [docs/MESSWERTE.md](docs/MESSWERTE.md).
 
 ## 🪶 Leichtgewicht
@@ -76,7 +91,7 @@ Ein Systemmonitor, der selbst Last erzeugt, misst vor allem sich selbst. Pegli i
 - **Messen ist billig, Zeichnen teuer.** Alle Sensoren zusammen kosten nur ≈ 0,1 % CPU. Den Rest braucht macOS, um das Icon in der Menüleiste zu aktualisieren — rund 20 ms pro Update. Darum zeichnet Pegli das Icon nur neu, wenn sich ein Balken **sichtbar** ändert (≈ 1 pt), und glättet die CPU-Last fürs Icon über ein paar Sekunden. Das Panel zeigt weiter die exakten Werte. Ergebnis: halb so viel CPU wie vorher (1,3 % → 0,6 %), dazu ein ruhiges Icon ohne Geflacker.
 - **Prozessliste nur bei offenem Panel.** Die Top-Apps (teuerste Messung) laufen nur, solange du hinschaust.
 - **Kein SwiftUI im Leerlauf.** Das Panel wird beim Öffnen gebaut und beim Schließen verworfen.
-- **Volumes nur jeden 10. Takt**, alles andere direkt über Mach, IOKit und `sysctl` — ohne Hilfsprozesse und ohne Polling von Kommandozeilen-Tools.
+- **Volumes nur jeden 10. Takt**, alles andere direkt über Mach, IOKit und `sysctl` — ohne Hilfsprozesse. Einzige Ausnahme: einmal pro Minute `pmset -g` für den Ruhezustand-Schalter.
 
 Pegli zeigt seine Eigenlast unten im Panel selbst an. Nachmessen auf deinem Mac:
 
@@ -108,7 +123,7 @@ Baut im Release-Modus, legt `~/Applications/Pegli.app` an, richtet den Autostart
 curl -fsSL https://raw.githubusercontent.com/hannokuegler/pegli/main/scripts/uninstall.sh | bash
 ```
 
-Oder im geklonten Ordner `./scripts/uninstall.sh`. Stoppt den Autostart und löscht `~/Applications/Pegli.app` sowie den LaunchAgent. Einstellungen bleiben, entfernen mit `defaults delete local.hanno.pegli`.
+Oder im geklonten Ordner `./scripts/uninstall.sh`. Stoppt den Autostart und löscht `~/Applications/Pegli.app` sowie den LaunchAgent. Einstellungen bleiben, entfernen mit `defaults delete local.hanno.pegli`. Wer den Ruhezustand-Schalter ohne Passwort eingerichtet hat: `sudo scripts/sleep-sudoers.sh remove`.
 
 ## Autostart
 

@@ -14,6 +14,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var lastIconKey: [Int]?
     /// Geglättete CPU-Last fürs Icon (das Panel zeigt weiter die exakten Werte).
     private var iconCPU: Double?
+    /// Geglättete Icon-Werte (CPU, Speicher, Laufwerk) für Neuzeichnen ohne neue Messung.
+    private var iconValues: [Double] = [0, 0, 0]
+    /// Ruhezustand nachlesen, falls er im Terminal umgeschaltet wurde (ein pmset-Aufruf pro Minute).
+    private var sleepTimer: Timer?
     private var escapeMonitor: Any?
     /// Transientes Popover schließt schon beim mouseDown auf das Icon – das folgende mouseUp darf es nicht wieder öffnen.
     private var lastClose = Date.distantPast
@@ -25,6 +29,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         setupPopover()
         observeWorkspace()
         monitor.start()
+        refreshSleepState()
+        sleepTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshSleepState() }
+        }
+        sleepTimer?.tolerance = 10
     }
 
     // MARK: - Statusleiste
@@ -50,14 +59,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let smoothing = 1 - exp(-monitor.interval / 6)
         let cpu = iconCPU.map { $0 + (s.cpu.usage - $0) * smoothing } ?? s.cpu.usage
         iconCPU = cpu
-        let values = [cpu, s.memory.fraction, disk]
-        let key = values.map { Int(($0 * 20).rounded()) }
+        iconValues = [cpu, s.memory.fraction, disk]
+        drawIconIfNeeded()
+    }
+
+    /// Zeichnet nur, wenn sich ein Balken sichtbar oder der Ruhezustand geändert hat.
+    private func drawIconIfNeeded() {
+        let values = iconValues
+        let sleepOff = state.sleepDisabled == true
+        let key = values.map { Int(($0 * 20).rounded()) } + [sleepOff ? 1 : 0]
         guard key != lastIconKey, let button = statusItem.button else { return }
         lastIconKey = key
-        button.image = StatusIconRenderer.image(cpu: cpu, memory: s.memory.fraction, disk: disk)
+        button.image = StatusIconRenderer.image(cpu: values[0], memory: values[1], disk: values[2], sleepDisabled: sleepOff)
         let percents = values.map { Int(($0 * 100).rounded()) }
-        let text = tr("CPU \(percents[0]) %, Speicher \(percents[1]) %, Festplatte \(percents[2]) %",
+        var text = tr("CPU \(percents[0]) %, Speicher \(percents[1]) %, Festplatte \(percents[2]) %",
                       "CPU \(percents[0]) %, memory \(percents[1]) %, disk \(percents[2]) %")
+        if sleepOff {
+            text += tr(" · Ruhezustand aus – läuft zugeklappt weiter", " · Sleep off – keeps running when closed")
+        }
         button.toolTip = text
         button.setAccessibilityLabel("Pegli – \(text)")
     }
@@ -75,6 +94,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private func showContextMenu() {
         if popover.isShown { popover.performClose(nil) }
         let menu = NSMenu()
+        let awake = NSMenuItem(title: tr("Zugeklappt wach bleiben", "Stay Awake When Closed"), action: #selector(toggleSleepDisabled), keyEquivalent: "")
+        awake.target = self
+        awake.state = state.sleepDisabled == true ? .on : .off
+        menu.addItem(awake)
+        menu.addItem(.separator())
         let login = NSMenuItem(title: tr("Beim Anmelden starten", "Launch at Login"), action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
         login.target = self
         login.state = LoginItem.isEnabled ? .on : .off
@@ -89,7 +113,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         statusItem.menu = nil
     }
 
-    @objc private func toggleLaunchAtLogin() {
+    @objc private func toggleSleepDisabled() {
+        guard let current = state.sleepDisabled else { return }
+        setSleepDisabled(!current)
+    }
+
+        @objc private func toggleLaunchAtLogin() {
         state.onSetLaunchAtLogin(!LoginItem.isEnabled)
     }
 
@@ -132,6 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func popoverWillShow(_ notification: Notification) {
         monitor.detailed = true
+        refreshSleepState()
         installEscapeMonitor()
     }
 
@@ -178,6 +208,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         state.onOpenExternal = { [weak self] section in
             self?.openExternal(section)
         }
+        state.onSetSleepDisabled = { [weak self] disabled in
+            self?.setSleepDisabled(disabled)
+        }
+    }
+
+    // MARK: - Ruhezustand
+
+    /// Liest `pmset -g` im Hintergrund und übernimmt das Ergebnis (Panel + Menüleiste).
+    private func refreshSleepState() {
+        DispatchQueue.global(qos: .utility).async {
+            let value = SleepSetting.read()
+            DispatchQueue.main.async { [weak self] in self?.applySleepState(value) }
+        }
+    }
+
+    private func applySleepState(_ value: Bool?) {
+        if state.sleepDisabled != value { state.sleepDisabled = value }
+        drawIconIfNeeded()
+    }
+
+    /// Umschalten mit Admin-Rechten (sudoers-Regel oder Passwortdialog), danach immer neu lesen.
+    private func setSleepDisabled(_ disabled: Bool) {
+        guard !state.sleepBusy else { return }
+        state.sleepBusy = true
+        state.sleepError = nil
+        let prompt = disabled
+            ? tr("Pegli möchte den Ruhezustand ausschalten (Mac läuft zugeklappt weiter).",
+                 "Pegli wants to turn off system sleep (Mac keeps running when closed).")
+            : tr("Pegli möchte den Ruhezustand wieder einschalten.", "Pegli wants to turn system sleep back on.")
+        DispatchQueue.global(qos: .userInitiated).async {
+            let outcome = SleepSetting.apply(sleepDisabled: disabled, prompt: prompt)
+            let value = SleepSetting.read()
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                state.sleepBusy = false
+                if case .failed(let message) = outcome {
+                    NSLog("Pegli: Ruhezustand ließ sich nicht umschalten: \(message)")
+                    state.sleepError = tr("Umschalten fehlgeschlagen.", "Couldn’t change the setting.")
+                }
+                applySleepState(value)
+            }
+        }
     }
 
     private func openExternal(_ section: PanelSection) {
@@ -221,7 +293,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // Nach dem Aufwachen Timer neu aufsetzen (Dispatch-Timer laufen nach Sleep versetzt).
         nc.publisher(for: NSWorkspace.didWakeNotification)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.monitor.start() }
+            .sink { [weak self] _ in
+                self?.monitor.start()
+                self?.refreshSleepState()
+            }
             .store(in: &cancellables)
     }
 }

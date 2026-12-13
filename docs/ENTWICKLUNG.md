@@ -10,7 +10,8 @@
 
 ```sh
 ./scripts/build.sh                                  # Release-Build → build/Pegli.app (ad-hoc signiert)
-build/Pegli.app/Contents/MacOS/Pegli --dump         # alle Messwerte als Text
+build/Pegli.app/Contents/MacOS/Pegli --selftest     # reine Logik prüfen (Exit 0 = grün)
+build/Pegli.app/Contents/MacOS/Pegli --dump         # alle Messwerte als Text (inkl. Ruhezustand)
 build/Pegli.app/Contents/MacOS/Pegli --render p.png --expanded --dark
 ./scripts/install.sh                                # nach ~/Applications + LaunchAgent, startet neu
 ```
@@ -40,9 +41,12 @@ Timer ──▶ Sampler ──▶ CPUSampler, MemoryReader, DiskReader, DiskIOSa
 - **Monitor** misst immer (Menüleisten-Icon), die Prozessliste aber nur, solange das Panel offen ist (`monitor.detailed`). Beim Öffnen wird sie sofort einmal nachgeladen, ohne die CPU-/Netz-Deltas zu stören.
 - **AppDelegate** erzeugt den `NSHostingController` bei jedem Öffnen neu und verwirft ihn beim Schließen → bei geschlossenem Panel läuft kein SwiftUI-Update.
 - Das Icon wird nur neu gezeichnet, wenn sich ein Balken sichtbar ändert (20 Stufen ≈ 1 pt); die CPU fürs Icon ist geglättet (Zeitkonstante 6 s). Jedes Icon-Update kostet ≈ 20 ms, das Messen aller Sensoren nur ≈ 0,1 % CPU — Icon-Updates sind der Haupthebel.
+- **Ruhezustand** (`Sensors/SleepSetting.swift`): Lesen per `pmset -g` (ohne Rechte, im Hintergrund: Start, Panel öffnen, Aufwachen, alle 60 s). Umschalten zuerst per `sudo -n /usr/bin/pmset -a disablesleep 0|1` (greift nur mit der Regel aus `scripts/sleep-sudoers.sh`), sonst `osascript … with administrator privileges` (Passwortdialog). Danach wird immer neu gelesen; der Schalter zeigt nie einen nur gemerkten Zustand. Abbrechen im Dialog ist kein Fehler.
 - Ressourcen messen: `scripts/measure.sh [sekunden]` (Durchschnitts-CPU aus der CPU-Zeit, Footprint, Energiebedarf).
 
 ## Stolpersteine mit den Command Line Tools
+
+- **Kein `swift test`.** XCTest und Swift Testing fehlen ohne Xcode („no such module 'Testing'"). Reine Logik prüft stattdessen `--selftest` (`App/SelfTest.swift`), auch in der CI.
 
 - **`@State` geht nicht.** Es ist im aktuellen SDK ein Makro, das Plugin fehlt ohne Xcode („SwiftUIMacros not found"). Stattdessen `@StateObject` mit kleinem `ObservableObject`, `@AppStorage` oder `PanelState`.
 - **`ImageRenderer` zeichnet kein `Menu`, keine `ScrollView`, keine Materials.** Eine unsichtbare `WindowProbe` schaltet im echten Fenster auf `Menu`/`ScrollView` um, im Render bleibt alles statisch.

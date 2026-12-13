@@ -33,6 +33,8 @@ struct PopoverView: View {
         let s = monitor.snapshot
         return VStack(spacing: 6) {
             PanelHeader(monitor: monitor, state: state, interactive: layout.inWindow)
+            // Ganz oben: wird oft umgeschaltet und soll ohne Scrollen erreichbar sein.
+            SleepSection(state: state, interactive: layout.inWindow)
             if let battery = s.battery {
                 BatterySection(battery: battery, state: state)
             }
@@ -116,6 +118,7 @@ struct PanelHeader: View {
         if s.thermal.rawValue >= ThermalLevel.serious.rawValue { return (tr("Temperatur hoch – System drosselt", "Running hot – system is throttling"), palette.red) }
         if s.memory.pressure == .critical { return (tr("Speicherdruck kritisch", "Memory pressure critical"), palette.red) }
         if let b = s.battery, !b.isPluggedIn, b.level < 0.1 { return (tr("Akku fast leer", "Battery almost empty"), palette.red) }
+        if state.sleepDisabled == true { return (tr("Ruhezustand aus", "System sleep off"), palette.orange) }
         if s.memory.pressure == .warning { return (tr("Speicherdruck erhöht", "Memory pressure elevated"), palette.yellow) }
         if s.cpu.usage > 0.85 { return (tr("Hohe CPU-Last", "High CPU load"), palette.orange) }
         if s.thermal == .fair { return (tr("Temperatur leicht erhöht", "Slightly warm"), palette.yellow) }

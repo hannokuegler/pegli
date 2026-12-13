@@ -51,6 +51,21 @@ Pegli speaks **English and German** and follows your system language (or the per
 
 **Controls:** pin keeps the panel open · gear for interval (1 / 2 / 5 s), launch at login and quit · X or Esc closes · right-click the icon for a quick menu. Expanded sections and the interval are remembered.
 
+## ☕ Stay awake when closed
+
+The switch at the top of the panel (also in the right-click menu) turns **system sleep** off and on — one click instead of `sudo pmset -a disablesleep 1` / `0`. With sleep off, the Mac keeps running with the lid closed (recordings, downloads, a server job). A cup ☕ in front of the menu bar icon shows this state; Pegli reads it live from `pmset -g`, so changes made in Terminal show up too (within a minute or when you open the panel).
+
+> ⚠️ **With sleep off, the Mac also keeps running in your bag and can get hot.** Turn the switch off before packing up.
+
+Changing the setting needs admin rights, so macOS asks for your password on every click. Want it without the password? Allow exactly these two commands once (in a clone of this repo):
+
+```bash
+sudo scripts/sleep-sudoers.sh          # creates /etc/sudoers.d/pegli-pmset
+sudo scripts/sleep-sudoers.sh remove   # undo
+```
+
+The rule allows only `/usr/bin/pmset -a disablesleep 0` and `… 1` without a password, nothing else, and is checked with `visudo` before it is installed.
+
 ## 🪶 Featherweight
 
 A system monitor that creates load mostly measures itself. Pegli is built to stay out of the way:
@@ -69,7 +84,7 @@ A system monitor that creates load mostly measures itself. Pegli is built to sta
 - **Measuring is cheap, drawing is expensive.** All sensors together cost only ≈ 0.1 % CPU. The rest is macOS updating the menu bar icon — about 20 ms per update. So Pegli only redraws when a bar changes **visibly** (≈ 1 pt) and smooths CPU load for the icon over a few seconds. The panel still shows exact values. Result: half the CPU of before (1.3 % → 0.6 %) and a calm icon that doesn't flicker.
 - **Process list only while the panel is open.** Top apps — the most expensive measurement — run only while you're looking.
 - **No SwiftUI while idle.** The panel is built on open and thrown away on close.
-- **Volumes only every 10th tick**, everything else straight from Mach, IOKit and `sysctl` — no helper processes, no polling of command-line tools.
+- **Volumes only every 10th tick**, everything else straight from Mach, IOKit and `sysctl` — no helper processes. The one exception: `pmset -g` once a minute for the sleep switch.
 
 Pegli shows its own load at the bottom of the panel. Measure it on your Mac:
 
@@ -99,13 +114,13 @@ cd pegli
 curl -fsSL https://raw.githubusercontent.com/hannokuegler/pegli/main/scripts/uninstall.sh | bash
 ```
 
-Stops the autostart and removes `~/Applications/Pegli.app` and the LaunchAgent. Settings stay; remove them with `defaults delete local.hanno.pegli`.
+Stops the autostart and removes `~/Applications/Pegli.app` and the LaunchAgent. If you set up the password-free sleep switch, remove it with `sudo scripts/sleep-sudoers.sh remove`. Settings stay; remove them with `defaults delete local.hanno.pegli`.
 
 ## Under the hood
 
 Autostart is a plain LaunchAgent (`~/Library/LaunchAgents/local.hanno.pegli.plist`) with `RunAtLoad`, restart after a crash but not after quitting, and a single-instance guard. Status: `launchctl print gui/$(id -u)/local.hanno.pegli` · Log: `~/Library/Logs/Pegli.log`.
 
-Architecture, test flags (`--dump`, `--render`) and release process: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) (German). What each value means and where it comes from: [docs/MESSWERTE.md](docs/MESSWERTE.md) (German). Changes: [CHANGELOG.md](CHANGELOG.md).
+Architecture, test flags (`--selftest`, `--dump`, `--render`) and release process: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) (German). What each value means and where it comes from: [docs/MESSWERTE.md](docs/MESSWERTE.md) (German). Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
